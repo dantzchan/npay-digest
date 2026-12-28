@@ -65,15 +65,21 @@ def test_find_posts():
 def test_discord_payload_and_send(monkeypatch):
     state = {}
     nd.merge(state, parse("2026-12-28"), "2026-12-28")
-    d = nd.build_digest(state, {"recent_days": 3}, dt.date(2026, 12, 28))
+    posts = {}
+    nd.merge_posts(posts, [nd.post_info("dogdrip:741430733", "[네이버페이] 2026-12-26 일일적립, 클릭적립 28원",
+                                        "https://www.dogdrip.net/hotdeal/741430733", "2026-12-28")])
+    d = nd.build_digest(state, {"recent_days": 3}, dt.date(2026, 12, 28), posts)
+    assert d["click_total"] == 28 and d["daily_total"] == 28 + d["routine_total"]
 
     p = nd.build_discord_payload(d, "https://x.github.io/npay/", always=False)
     e = p["embeds"][0]
     assert e["url"] == "https://x.github.io/npay/" and p["allowed_mentions"] == {"parse": []}
-    assert len(e["fields"]) == 1 and "새 클릭적립 3개" in e["fields"][0]["name"]
-    assert "(https://campaign2.naver.com/npay/v2/click-point/?eventId=cr_car_261226_1756)" in e["fields"][0]["value"]
-    assert all(len(f["value"]) <= 1024 for f in e["fields"])
-    assert len(nd.build_discord_payload(d, None, always=True)["embeds"][0]["fields"]) == 2  # 새 + 루틴
+    assert "fields" not in e                        # 링크 목록 대신 금액 + 페이지 링크만
+    assert f"오늘 적립 가능 약 {nd.won(d['daily_total'], d['amount_more'])}" in e["description"]
+    assert "클릭적립 28원 (12/26 글 기준)" in e["description"]
+    assert "[정리 페이지 바로가기](https://x.github.io/npay/)" in e["description"]
+    assert "새 클릭적립 3개" in e["description"]
+    assert "바로가기" not in nd.build_discord_payload(d, None, always=True)["embeds"][0]["description"]
 
     sent = []
 
@@ -89,6 +95,15 @@ def test_discord_payload_and_send(monkeypatch):
     empty = dict(d, new_clicks=[])
     nd.send_discord(empty, None, False)       # 새 클릭적립 없으면 안 보냄
     assert sent == []
+
+
+def test_post_info_and_prune():
+    pi = nd.post_info("k", "[네이버페이] 2026-12-21 (월) 적립 링크 68원+@", "u", "2026-12-28")
+    assert pi["date"] == "2026-12-21" and pi["amount"] == 68
+    assert nd.post_info("k", "네이버페이 모음", "u", "2026-12-28")["amount"] is None
+    posts = {"k": pi}
+    nd.prune({}, dt.date(2027, 2, 1), 30, posts)
+    assert posts == {}
 
 
 def test_md_escape():

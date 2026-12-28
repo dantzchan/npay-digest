@@ -8,6 +8,7 @@ notify_always: true
 
 recent_days: 3      # '최근 클릭적립'에 보여줄 기간(일)
 routine_days: 2     # 이 기간 안에 다시 보인 광고/방문 링크만 일일 루틴에 포함
+routine_from_posts: false  # true 면 글에서 찾은 광고/방문 링크도 일일 루틴에 추가
 keep_days: 30       # state.json 에 보관하는 기간
 request_delay: 1.5  # 요청 간격(초) — 사이트에 부담 주지 않게
 
@@ -47,4 +48,3 @@ daily_routine:
   - {label: "클릭 미션", url: "https://point.pay.naver.com/pc/main?category=quickreward", reset: "자정"}
   - {label: "마이카 방문 혜택", url: "https://mycar.naver.com/"}
   - {label: "보험 방문 미션", url: "https://insurance.pay.naver.com/?inflow=point_category", reset: "자정"}
-  - {label: "브랜드뽑기", url: "https://campaign2.naver.com/npay/branddraw/?from=pointtab", amount: 10, reset: "14시"}

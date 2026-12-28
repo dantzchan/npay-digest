@@ -324,7 +324,7 @@ def build_digest(state: dict[str, Link], cfg: dict, today: dt.date,
         routine[key] = Link(key=key, url=item["url"], kind="daily", label=item.get("label", ""),
                             amount=item.get("amount"), reset=item.get("reset"), source="config")
     live_cut = (today - dt.timedelta(days=cfg.get("routine_days", 2))).isoformat()
-    for l in state.values():
+    for l in state.values() if cfg.get("routine_from_posts", True) else []:
         if l.kind in ("ad", "daily") and l.last_seen >= live_cut and l.key not in routine:
             routine[l.key] = l
     # 일일적립 금액: 클릭적립은 가장 최근 글 제목에 적힌 합계(없으면 링크별 금액 합),

@@ -201,10 +201,29 @@ class Fetcher:
         return r.text
 
 
-def collect(cfg: dict, today: str, fetcher: Fetcher) -> tuple[list[Link], list[str]]:
+TITLE_DATE_RE = re.compile(r"(20\d{2})[-./](\d{1,2})[-./](\d{1,2})")
+
+
+def post_info(key: str, title: str, url: str, today: str) -> dict:
+    """글 제목에서 날짜·적립 금액(예: '2026-12-26 일일적립, 클릭적립 28원')을 뽑는다."""
+    m = TITLE_DATE_RE.search(title)
+    date = today
+    if m:
+        try:
+            date = dt.date(int(m[1]), int(m[2]), int(m[3])).isoformat()
+        except ValueError:
+            pass
+    am = AMOUNT_RE.search(title)
+    return {"key": key, "title": title[:120], "url": url, "date": date,
+            "amount": int(am.group(1).replace(",", "")) if am else None,
+            "first_seen": today}
+
+
+def collect(cfg: dict, today: str, fetcher: Fetcher) -> tuple[list[Link], list[str], list[dict]]:
     allow = cfg["allow_domains"]
     links: list[Link] = []
     errors: list[str] = []
+    post_list: list[dict] = []
     for src in cfg["sources"]:
         if not src.get("enabled", True):
             continue
@@ -221,10 +240,11 @@ def collect(cfg: dict, today: str, fetcher: Fetcher) -> tuple[list[Link], list[s
                 content = find_content(soup, src.get("content_selectors", []))
                 found = extract_links(content_to_lines(content), f"{src['name']}:{pid}", allow, today)
                 links += found
+                post_list.append(post_info(f"{src['name']}:{pid}", title, url, today))
                 print(f"  - {title[:50]} → 링크 {len(found)}개", file=sys.stderr)
             except Exception as e:  # noqa: BLE001
                 errors.append(f"[{src['name']}] 글 실패 {url}: {e}")
-    return links, errors
+    return links, errors, post_list
 
 
 # ───────────────────────── 상태 ─────────────────────────
@@ -233,6 +253,18 @@ def load_state(path: Path) -> dict[str, Link]:
         return {}
     data = json.loads(path.read_text(encoding="utf-8"))
     return {k: Link(**v) for k, v in data.get("links", {}).items()}
+
+
+def load_posts(path: Path) -> dict[str, dict]:
+    if not path.exists():
+        return {}
+    return json.loads(path.read_text(encoding="utf-8")).get("posts", {})
+
+
+def merge_posts(posts: dict[str, dict], found: list[dict]) -> None:
+    for p in found:
+        old = posts.get(p["key"])
+        posts[p["key"]] = dict(p, first_seen=old["first_seen"]) if old else p
 
 
 def merge(state: dict[str, Link], found: list[Link], today: str) -> list[Link]:
@@ -253,21 +285,27 @@ def merge(state: dict[str, Link], found: list[Link], today: str) -> list[Link]:
     return new
 
 
-def prune(state: dict[str, Link], today: dt.date, keep_days: int) -> None:
+def prune(state: dict[str, Link], today: dt.date, keep_days: int,
+          posts: dict[str, dict] | None = None) -> None:
     cutoff = (today - dt.timedelta(days=keep_days)).isoformat()
     for k in [k for k, v in state.items() if v.last_seen < cutoff]:
         del state[k]
+    if posts is not None:
+        for k in [k for k, v in posts.items() if v["date"] < cutoff]:
+            del posts[k]
 
 
-def save_state(path: Path, state: dict[str, Link]) -> None:
+def save_state(path: Path, state: dict[str, Link], posts: dict[str, dict] | None = None) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     data = {"updated": dt.datetime.now(KST).isoformat(timespec="seconds"),
-            "links": {k: asdict(v) for k, v in sorted(state.items())}}
+            "links": {k: asdict(v) for k, v in sorted(state.items())},
+            "posts": dict(sorted((posts or {}).items()))}
     path.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
 # ───────────────────────── 정리 ─────────────────────────
-def build_digest(state: dict[str, Link], cfg: dict, today: dt.date) -> dict:
+def build_digest(state: dict[str, Link], cfg: dict, today: dt.date,
+                 posts: dict[str, dict] | None = None) -> dict:
     t = today.isoformat()
     recent_cut = (today - dt.timedelta(days=cfg.get("recent_days", 3))).isoformat()
 
@@ -289,13 +327,35 @@ def build_digest(state: dict[str, Link], cfg: dict, today: dt.date) -> dict:
     for l in state.values():
         if l.kind in ("ad", "daily") and l.last_seen >= live_cut and l.key not in routine:
             routine[l.key] = l
+    # 일일적립 금액: 클릭적립은 가장 최근 글 제목에 적힌 합계(없으면 링크별 금액 합),
+    # 광고·방문은 링크별로 확인된 금액의 합. 금액을 모르는 링크가 있으면 '+@'.
+    routine_list = list(routine.values())
+    latest = None
+    for p in (posts or {}).values():
+        if p.get("date", "") >= recent_cut and (latest is None or
+                                               (p["date"], p["key"]) > (latest["date"], latest["key"])):
+            latest = p
+    click_sum = sum(l.amount or 0 for l in new_clicks + old_clicks)
+    click_amount = latest["amount"] if latest and latest.get("amount") is not None else click_sum
+    routine_amount = sum(l.amount or 0 for l in routine_list)
+    unknown = any(l.amount is None for l in routine_list)
+    if not (latest and latest.get("amount") is not None):
+        unknown = unknown or any(l.amount is None for l in new_clicks + old_clicks)
     return {
         "date": t,
         "new_clicks": new_clicks,
         "old_clicks": old_clicks,
-        "routine": list(routine.values()),
-        "click_total": sum(l.amount or 0 for l in new_clicks + old_clicks),
+        "routine": routine_list,
+        "click_total": click_amount,
+        "routine_total": routine_amount,
+        "daily_total": click_amount + routine_amount,
+        "amount_more": unknown,
+        "latest_post": latest,
     }
+
+
+def won(n: int, more: bool = False) -> str:
+    return f"{n:,}원" + ("+@" if more else "")
 
 
 def link_title(l: Link) -> str:
@@ -358,9 +418,9 @@ li .m{{color:var(--sub);font-size:12px}}li.done{{opacity:.4}}input{{width:18px;h
 .empty{{padding:10px 16px;color:var(--sub);font-size:14px}}.note{{color:var(--sub);font-size:12px;line-height:1.6}}
 </style></head><body><main>
 <h1>네이버페이 적립 정리</h1>
-<div class="sub">{date} · 클릭적립 합계 약 {total}원 · 생성 {generated}</div>
+<div class="sub">{date} · 오늘 적립 가능 약 {total} · 생성 {generated}</div>
 {sections}
-<p class="note">‘전부 열기’는 브라우저 팝업 차단을 이 페이지에서 허용해야 여러 탭이 열립니다.<br>
+{archive}<p class="note">‘전부 열기’는 브라우저 팝업 차단을 이 페이지에서 허용해야 여러 탭이 열립니다.<br>
 링크로 적립이 안 되면 네이버페이 앱 → 포인트 → 즉시적립에서 직접 받으세요.</p>
 </main>
 <script>
@@ -381,7 +441,7 @@ document.querySelectorAll("button[data-open]").forEach(b=>b.addEventListener("cl
 </script></body></html>"""
 
 
-def render_html(d: dict) -> str:
+def render_html(d: dict, past_days: list[str] | None = None, prefix: str = "daily/") -> str:
     def section(title: str, items: list[Link]) -> str:
         btn = '<button data-open>전부 열기</button>' if items else ""
         if not items:
@@ -402,7 +462,12 @@ def render_html(d: dict) -> str:
         section("🕑 최근 클릭적립", d["old_clicks"]),
         section("📅 일일 루틴", d["routine"]),
     ])
-    return HTML_TMPL.format(date=d["date"], total=d["click_total"], sections=sections,
+    archive = ""
+    if past_days:
+        links = " · ".join(f'<a href="{prefix}{x}.html">{x[5:]}</a>' for x in past_days)
+        archive = f'<p class="note">지난 기록: {links}</p>'
+    return HTML_TMPL.format(date=d["date"], total=won(d["daily_total"], d["amount_more"]),
+                            sections=sections, archive=archive,
                             generated=dt.datetime.now(KST).strftime("%H:%M"))
 
 
@@ -418,30 +483,24 @@ def _md_escape(t: str) -> str:
 
 
 def build_discord_payload(d: dict, page_url: str | None, always: bool) -> dict:
-    def lines(items: list[Link], limit: int) -> str:
-        out = []
-        for l in items[:limit]:
-            m = meta(l)
-            out.append(f"• [{_md_escape(link_title(l))}]({l.url})" + (f" — {m}" if m else ""))
-        if len(items) > limit:
-            out.append(f"…외 {len(items) - limit}개")
-        return "\n".join(out)[:1000]   # 필드 값 최대 1024자
-
-    fields = []
+    """디스코드: 일일적립 금액 + 정리 페이지 바로가기만 짧게 보낸다."""
+    lp = d.get("latest_post")
+    click_note = f" ({lp['date'][5:].replace('-', '/')} 글 기준)" if lp and lp.get("amount") is not None else ""
+    lines = [
+        f"**오늘 적립 가능 약 {won(d['daily_total'], d['amount_more'])}**",
+        f"클릭적립 {won(d['click_total'])}{click_note} · 광고·방문 {won(d['routine_total'])}",
+    ]
     if d["new_clicks"]:
-        fields.append({"name": f"🆕 새 클릭적립 {len(d['new_clicks'])}개", "value": lines(d["new_clicks"], 15)})
+        lines.append(f"🆕 새 클릭적립 {len(d['new_clicks'])}개")
     elif always:
-        fields.append({"name": "🆕 새 클릭적립", "value": "오늘은 아직 없음"})
-    if always and d["old_clicks"]:
-        fields.append({"name": f"🕑 최근 클릭적립 {len(d['old_clicks'])}개", "value": lines(d["old_clicks"], 10)})
-    if always and d["routine"]:
-        fields.append({"name": "📅 일일 루틴", "value": lines(d["routine"], 12)})
+        lines.append("🆕 새 클릭적립은 아직 없음")
+    if page_url:
+        lines.append(f"\n👉 [정리 페이지 바로가기]({page_url})")
 
     embed = {
         "title": f"네이버페이 적립 정리 — {d['date']}",
-        "description": f"클릭적립 합계 약 {d['click_total']}원",
+        "description": "\n".join(lines),
         "color": 0x03C75A,
-        "fields": fields,
         "footer": {"text": "적립이 안 되면 네이버페이 → 포인트 → 즉시적립"},
     }
     if page_url:
@@ -501,21 +560,26 @@ def main(argv: list[str] | None = None) -> int:
             found += extract_links(content_to_lines(content), f"file:{Path(f).name}",
                                    cfg["allow_domains"], t)
         errors: list[str] = []
+        found_posts: list[dict] = []
     else:
-        found, errors = collect(cfg, t, Fetcher(cfg.get("request_delay", 1.5)))
+        found, errors, found_posts = collect(cfg, t, Fetcher(cfg.get("request_delay", 1.5)))
 
     state_path = Path(args.state)
     state = load_state(state_path)
+    posts = load_posts(state_path)
     new = merge(state, found, t)
-    prune(state, today, cfg.get("keep_days", 30))
-    save_state(state_path, state)
+    merge_posts(posts, found_posts)
+    prune(state, today, cfg.get("keep_days", 30), posts)
+    save_state(state_path, state, posts)
 
-    d = build_digest(state, cfg, today)
+    d = build_digest(state, cfg, today, posts)
     out = Path(args.out)
     (out / "daily").mkdir(parents=True, exist_ok=True)
-    html_doc = render_html(d)
-    (out / "index.html").write_text(html_doc, encoding="utf-8")
-    (out / "daily" / f"{t}.html").write_text(html_doc, encoding="utf-8")
+    # 지난 기록(site/daily 는 워크플로가 커밋해 두므로 다음 실행에도 남는다)
+    past = sorted((f.stem for f in (out / "daily").glob("20??-??-??.html") if f.stem < t),
+                  reverse=True)[:7]
+    (out / "index.html").write_text(render_html(d, past, "daily/"), encoding="utf-8")
+    (out / "daily" / f"{t}.html").write_text(render_html(d, past, ""), encoding="utf-8")
     (out / "daily" / f"{t}.md").write_text(render_markdown(d), encoding="utf-8")
 
     print(f"수집 {len(found)}개 / 신규 {len(new)}개 / 새 클릭적립 {len(d['new_clicks'])}개", file=sys.stderr)

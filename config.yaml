@@ -1,7 +1,7 @@
 # ── npay-digest 설정 ──
 
-# GitHub Pages 주소 (텔레그램 메시지 하단 '전체 목록 보기' 링크). 없으면 비워두세요.
-page_url: ""
+# GitHub Pages 주소 (디스코드 제목 링크·텔레그램 '전체 목록 보기' 링크). 없으면 비워두세요.
+page_url: "https://dantzchan.github.io/npay-digest/"
 
 # 알림(텔레그램·디스코드): false = 새 클릭적립이 있을 때만, true = 매번 전체 요약 전송
 notify_always: true

@@ -106,5 +106,15 @@ def test_post_info_and_prune():
     assert posts == {}
 
 
+def test_routine_only_config_when_from_posts_off():
+    state = {}
+    nd.merge(state, parse("2026-12-28"), "2026-12-28")
+    cfg = {"routine_from_posts": False,
+           "daily_routine": [{"label": "포인트뽑기", "url": "https://home.pay.naver.com"}]}
+    d = nd.build_digest(state, cfg, dt.date(2026, 12, 28))
+    assert [l.label for l in d["routine"]] == ["포인트뽑기"]
+    assert len(nd.build_digest(state, dict(cfg, routine_from_posts=True), dt.date(2026, 12, 28))["routine"]) > 1
+
+
 def test_md_escape():
     assert nd._md_escape("[이벤트] a_b") == r"\[이벤트\] a\_b"

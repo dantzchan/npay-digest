@@ -1,0 +1,50 @@
+# ── npay-digest 설정 ──
+
+# GitHub Pages 주소 (텔레그램 메시지 하단 '전체 목록 보기' 링크). 없으면 비워두세요.
+page_url: ""
+
+# 알림(텔레그램·디스코드): false = 새 클릭적립이 있을 때만, true = 매번 전체 요약 전송
+notify_always: false
+
+recent_days: 3      # '최근 클릭적립'에 보여줄 기간(일)
+routine_days: 2     # 이 기간 안에 다시 보인 광고/방문 링크만 일일 루틴에 포함
+keep_days: 30       # state.json 에 보관하는 기간
+request_delay: 1.5  # 요청 간격(초) — 사이트에 부담 주지 않게
+
+# 이 도메인의 링크만 수집 (그 외 링크·단축URL·일괄열기 링크는 버림)
+allow_domains:
+  - naver.com
+  - adison.co
+
+sources:
+  - name: dogdrip
+    enabled: true
+    list_urls:
+      - "https://www.dogdrip.net/index.php?mid=hotdeal&search_target=title_content&search_keyword=%EB%84%A4%EC%9D%B4%EB%B2%84%ED%8E%98%EC%9D%B4"
+      - "https://www.dogdrip.net/hotdeal"
+    title_keywords: ["네이버페이"]
+    post_id_regex: 'dogdrip\.net/(?:hotdeal/)?(\d{6,})(?:[?#/]|$)'
+    post_url_template: "https://www.dogdrip.net/hotdeal/{id}"
+    content_selectors: ["div.xe_content", "div.ed.article-wrapper", "article", "div.rd_body"]
+    max_posts: 4
+
+  # 다른 커뮤니티도 같은 형식으로 추가할 수 있습니다 (예시, 기본 꺼짐).
+  # 셀렉터·정규식은 해당 사이트 HTML 을 보고 맞춰주세요.
+  - name: example
+    enabled: false
+    list_urls: ["https://example.com/board?keyword=네이버페이"]
+    title_keywords: ["네이버페이"]
+    post_id_regex: 'example\.com/board/(\d+)'
+    post_url_template: "https://example.com/board/{id}"
+    content_selectors: ["div.post-content"]
+    # encoding: euc-kr   # EUC-KR 사이트면 지정
+    max_posts: 3
+
+# 매일 하는 고정 루틴 — 글에서 못 찾더라도 항상 표시
+daily_routine:
+  - {label: "포인트뽑기 (토스트 적립)", url: "https://home.pay.naver.com"}
+  - {label: "결제홈 깜짝 방문 (15초 스크롤, 월 5회)", url: "https://new-m.pay.naver.com/historybenefit/home", amount: 10}
+  - {label: "클릭 미션", url: "https://point.pay.naver.com/pc/main?category=quickreward", reset: "자정"}
+  - {label: "마이카 방문 혜택", url: "https://mycar.naver.com/"}
+  - {label: "보험 방문 미션", url: "https://insurance.pay.naver.com/?inflow=point_category", reset: "자정"}
+  - {label: "브랜드뽑기", url: "https://campaign2.naver.com/npay/branddraw/?from=pointtab", amount: 10, reset: "14시"}

@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-28T11:41:26+09:00",
+ "updated": "2026-12-28T11:59:28+09:00",
  "links": {
   "adison:1284617": {
    "key": "adison:1284617",
@@ -492,6 +492,40 @@
    "source": "dogdrip:741430733",
    "first_seen": "2026-12-28",
    "last_seen": "2026-12-28"
+  }
+ },
+ "posts": {
+  "dogdrip:740469207": {
+   "key": "dogdrip:740469207",
+   "title": "[네이버페이] 2026-12-20 일일적립, 클릭적립 23원",
+   "url": "https://www.dogdrip.net/hotdeal/740469207",
+   "date": "2026-12-20",
+   "amount": 23,
+   "first_seen": "2026-12-28"
+  },
+  "dogdrip:740650658": {
+   "key": "dogdrip:740650658",
+   "title": "[네이버페이] 2026-12-21 (월) 적립 링크 68원+@",
+   "url": "https://www.dogdrip.net/hotdeal/740650658",
+   "date": "2026-12-21",
+   "amount": 68,
+   "first_seen": "2026-12-28"
+  },
+  "dogdrip:741152899": {
+   "key": "dogdrip:741152899",
+   "title": "[네이버페이] 2026-12-24 일일적립, 클릭적립 18원",
+   "url": "https://www.dogdrip.net/hotdeal/741152899",
+   "date": "2026-12-24",
+   "amount": 18,
+   "first_seen": "2026-12-28"
+  },
+  "dogdrip:741430733": {
+   "key": "dogdrip:741430733",
+   "title": "[네이버페이] 2026-12-26 일일적립, 클릭적립 28원",
+   "url": "https://www.dogdrip.net/hotdeal/741430733",
+   "date": "2026-12-26",
+   "amount": 28,
+   "first_seen": "2026-12-28"
   }
  }
 }

@@ -4,7 +4,7 @@
 page_url: ""
 
 # 알림(텔레그램·디스코드): false = 새 클릭적립이 있을 때만, true = 매번 전체 요약 전송
-notify_always: false
+notify_always: true
 
 recent_days: 3      # '최근 클릭적립'에 보여줄 기간(일)
 routine_days: 2     # 이 기간 안에 다시 보인 광고/방문 링크만 일일 루틴에 포함

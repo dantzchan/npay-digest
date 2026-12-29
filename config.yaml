@@ -1,14 +1,11 @@
 # ── npay-digest 설정 ──
 
-# GitHub Pages 주소 (디스코드 제목 링크·텔레그램 '전체 목록 보기' 링크). 없으면 비워두세요.
-page_url: "https://dantzchan.github.io/npay-digest/"
+# 정리 페이지 주소. 비워두면 GitHub 저장소 이름으로 자동 설정됩니다.
+page_url: ""
 
-# 알림(텔레그램·디스코드): false = 새 클릭적립이 있을 때만, true = 매번 전체 요약 전송
-notify_always: true
+# 알림: 하루 첫 실행에 한 번, 이후에는 오늘 클릭적립이 늘었을 때만
 
 recent_days: 3      # '최근 클릭적립'에 보여줄 기간(일)
-routine_days: 2     # 이 기간 안에 다시 보인 광고/방문 링크만 일일 루틴에 포함
-routine_from_posts: false  # true 면 글에서 찾은 광고/방문 링크도 일일 루틴에 추가
 keep_days: 30       # state.json 에 보관하는 기간
 request_delay: 1.5  # 요청 간격(초) — 사이트에 부담 주지 않게
 
@@ -18,6 +15,14 @@ allow_domains:
   - adison.co
 
 sources:
+  - name: etoland          # 매일 자정 무렵 올라오는 적립 글
+    enabled: true
+    list_urls:
+      - "https://etoland.co.kr/b/hotdeal/list?category=%EC%A0%81%EB%A6%BD"
+    title_keywords: ["일일적립"]
+    post_id_regex: 'etoland\.co\.kr/b/hotdeal/view/[^?#]*-(\d{6,})(?:[?#]|$)'
+    max_posts: 4           # post_url_template 이 없으면 목록의 링크를 그대로 사용
+
   - name: dogdrip
     enabled: true
     list_urls:
@@ -41,7 +46,7 @@ sources:
     # encoding: euc-kr   # EUC-KR 사이트면 지정
     max_posts: 3
 
-# 매일 하는 고정 루틴 — 글에서 못 찾더라도 항상 표시
+# 일일 루틴 — 페이지에는 여기 적힌 것만 표시
 daily_routine:
   - {label: "포인트뽑기 (토스트 적립)", url: "https://home.pay.naver.com"}
   - {label: "결제홈 깜짝 방문 (15초 스크롤, 월 5회)", url: "https://new-m.pay.naver.com/historybenefit/home", amount: 10}

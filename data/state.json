@@ -1,9 +1,33 @@
 {
- "updated": "2026-12-29T09:34:23+09:00",
+ "updated": "2026-12-29T10:07:43+09:00",
  "meta": {
-  "last_summary": "2026-12-29"
+  "last_summary": "2026-12-29",
+  "totals": {
+   "2026-12-29": 3,
+   "2026-12-26": 28,
+   "2026-12-24": 18,
+   "2026-12-20": 23
+  },
+  "notified_keys": [
+   "adison:1044636",
+   "adison:1313814",
+   "click:pointdraw_benefit_261229"
+  ]
  },
  "links": {
+  "adison:1044636": {
+   "key": "adison:1044636",
+   "url": "https://ofw.adison.co/u/naverpay/ads/1044636",
+   "kind": "click",
+   "label": "",
+   "amount": null,
+   "reset": null,
+   "event_date": null,
+   "post_date": "2026-12-29",
+   "source": "etoland:9696767",
+   "first_seen": "2026-12-29",
+   "last_seen": "2026-12-29"
+  },
   "adison:1284617": {
    "key": "adison:1284617",
    "url": "https://ofw.adison.co/u/naverpay/ads/1284617",
@@ -12,7 +36,7 @@
    "amount": 12,
    "reset": "자정",
    "event_date": null,
-   "post_date": "2026-12-26",
+   "post_date": "2026-12-29",
    "source": "dogdrip:741430733",
    "first_seen": "2026-12-28",
    "last_seen": "2026-12-29"
@@ -30,6 +54,19 @@
    "first_seen": "2026-12-28",
    "last_seen": "2026-12-29"
   },
+  "adison:1313814": {
+   "key": "adison:1313814",
+   "url": "https://ofw.adison.co/u/naverpay/ads/1313814",
+   "kind": "click",
+   "label": "",
+   "amount": null,
+   "reset": null,
+   "event_date": null,
+   "post_date": "2026-12-29",
+   "source": "etoland:9696767",
+   "first_seen": "2026-12-29",
+   "last_seen": "2026-12-29"
+  },
   "adison:67823": {
    "key": "adison:67823",
    "url": "https://ofw.adison.co/u/naverpay/ads/67823",
@@ -38,7 +75,7 @@
    "amount": 1,
    "reset": "10시",
    "event_date": null,
-   "post_date": "2026-12-26",
+   "post_date": "2026-12-29",
    "source": "dogdrip:741430733",
    "first_seen": "2026-12-28",
    "last_seen": "2026-12-29"
@@ -51,7 +88,7 @@
    "amount": 1,
    "reset": "자정",
    "event_date": null,
-   "post_date": "2026-12-26",
+   "post_date": "2026-12-29",
    "source": "dogdrip:741430733",
    "first_seen": "2026-12-28",
    "last_seen": "2026-12-29"
@@ -290,6 +327,19 @@
    "first_seen": "2026-12-28",
    "last_seen": "2026-12-29"
   },
+  "click:pointdraw_benefit_261229": {
+   "key": "click:pointdraw_benefit_261229",
+   "url": "https://campaign2.naver.com/npay/v2/click-point/?eventId=pointdraw_benefit_261229",
+   "kind": "click",
+   "label": "",
+   "amount": null,
+   "reset": null,
+   "event_date": "2026-12-29",
+   "post_date": "2026-12-29",
+   "source": "etoland:9696767",
+   "first_seen": "2026-12-29",
+   "last_seen": "2026-12-29"
+  },
   "click:pointdraw_driver_261224": {
    "key": "click:pointdraw_driver_261224",
    "url": "https://campaign2.naver.com/npay/v2/click-point/?eventId=pointdraw_driver_261224",
@@ -402,7 +452,7 @@
    "amount": 1,
    "reset": null,
    "event_date": null,
-   "post_date": "2026-12-26",
+   "post_date": "2026-12-29",
    "source": "dogdrip:741430733",
    "first_seen": "2026-12-28",
    "last_seen": "2026-12-29"
@@ -415,7 +465,7 @@
    "amount": 10,
    "reset": "14시",
    "event_date": null,
-   "post_date": "2026-12-26",
+   "post_date": "2026-12-29",
    "source": "dogdrip:741430733",
    "first_seen": "2026-12-28",
    "last_seen": "2026-12-29"
@@ -428,7 +478,7 @@
    "amount": null,
    "reset": null,
    "event_date": null,
-   "post_date": "2026-12-26",
+   "post_date": "2026-12-29",
    "source": "dogdrip:741430733",
    "first_seen": "2026-12-28",
    "last_seen": "2026-12-29"
@@ -480,7 +530,7 @@
    "amount": null,
    "reset": "자정",
    "event_date": null,
-   "post_date": "2026-12-26",
+   "post_date": "2026-12-29",
    "source": "dogdrip:741430733",
    "first_seen": "2026-12-28",
    "last_seen": "2026-12-29"
@@ -493,7 +543,7 @@
    "amount": null,
    "reset": null,
    "event_date": null,
-   "post_date": "2026-12-26",
+   "post_date": "2026-12-29",
    "source": "dogdrip:741430733",
    "first_seen": "2026-12-28",
    "last_seen": "2026-12-29"
@@ -506,7 +556,7 @@
    "amount": 10,
    "reset": null,
    "event_date": null,
-   "post_date": "2026-12-26",
+   "post_date": "2026-12-29",
    "source": "dogdrip:741430733",
    "first_seen": "2026-12-28",
    "last_seen": "2026-12-29"
@@ -519,7 +569,7 @@
    "amount": null,
    "reset": "자정",
    "event_date": null,
-   "post_date": "2026-12-26",
+   "post_date": "2026-12-29",
    "source": "dogdrip:741430733",
    "first_seen": "2026-12-28",
    "last_seen": "2026-12-29"
@@ -532,7 +582,7 @@
    "amount": null,
    "reset": null,
    "event_date": null,
-   "post_date": "2026-12-26",
+   "post_date": "2026-12-29",
    "source": "dogdrip:741430733",
    "first_seen": "2026-12-28",
    "last_seen": "2026-12-29"

@@ -58,21 +58,37 @@ def today_kst() -> dt.date:
 
 
 TITLE_DATE_RE = re.compile(r"(20\d{2})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})")
+SHORT_DATE_RE = re.compile(r"(?<!\d)(\d{1,2})\s*[/월]\s*(\d{1,2})(?!\d)")
+TOTAL_RE = re.compile(r"클릭\s*(?:적립)?\s*(?:합계)?\s*(\d[\d,]*)\s*원")
 
 
-def parse_title_date(title: str) -> str | None:
-    m = TITLE_DATE_RE.search(title or "")
-    if not m:
-        return None
+def parse_title_date(title: str, today: dt.date | None = None) -> str | None:
+    """제목의 날짜. '12/11(금)', '12월 10일'처럼 연도가 없으면 오늘 기준으로 채운다."""
+    title = title or ""
+    today = today or today_kst()
     try:
-        return dt.date(int(m.group(1)), int(m.group(2)), int(m.group(3))).isoformat()
+        if m := TITLE_DATE_RE.search(title):
+            return dt.date(*map(int, m.groups())).isoformat()
+        if m := SHORT_DATE_RE.search(title):
+            d = dt.date(today.year, int(m.group(1)), int(m.group(2)))
+            if d > today + dt.timedelta(days=1):
+                d = d.replace(year=today.year - 1)
+            return d.isoformat()
     except ValueError:
-        return None
+        pass
+    return None
+
+
+def parse_total(text: str) -> int | None:
+    """'클릭 3원', '클릭적립 28원', '클릭적립 합계 28원' → 금액"""
+    m = TOTAL_RE.search(text or "")
+    return int(m.group(1).replace(",", "")) if m else None
 
 
 def ref_date(l: "Link") -> str:
-    """링크가 '언제 것'인지: 이벤트 날짜 > 글 날짜 > 처음 본 날짜"""
-    return l.event_date or l.post_date or l.first_seen
+    """링크가 '언제 것'인지: 글 날짜 > 이벤트 날짜 > 처음 본 날짜.
+    eventId 날짜는 등록일이라 실제 오픈일보다 한참 앞설 수 있다(예: 12/21 글의 cr_2026120108)."""
+    return l.post_date or l.event_date or l.first_seen
 
 
 # ───────────────────────── 링크 분류 ─────────────────────────
@@ -126,7 +142,9 @@ def content_to_lines(content) -> list[str]:
     for a in content.find_all("a", href=True):
         href = a["href"].strip()
         text = a.get_text(" ", strip=True)
-        if not text or text.startswith("http") or text in href:
+        if text.startswith("http") and "…" not in text and "..." not in text and " " not in text:
+            rep = text            # 사이트가 href 를 자체 경유 주소로 감싸도 원래 주소를 쓴다
+        elif not text or text.startswith("http") or text in href:
             rep = href
         else:
             rep = f"{text} {href}"
@@ -143,8 +161,14 @@ def extract_links(lines: list[str], source: str, allow: list[str], today: str,
                   post_date: str | None = None) -> list[Link]:
     out: list[Link] = []
     prev_text = ""
+    in_click = False              # '클릭적립 합계 N원' 묶음 안인지
     for line in lines:
         urls = URL_RE.findall(line)
+        text_only = URL_RE.sub(" ", line)
+        if re.search(r"클릭\s*적립\s*합계", text_only):
+            in_click = True
+        elif re.search(r"라이브\s*예고|일일\s*적립", text_only):
+            in_click = False
         if not urls:
             prev_text = line
             continue
@@ -159,6 +183,8 @@ def extract_links(lines: list[str], source: str, allow: list[str], today: str,
             if not is_allowed(u, allow):
                 continue
             kind, key, edate = classify(u)
+            if in_click and kind == "ad":
+                kind = "click"    # 클릭적립 묶음에 든 광고형 링크도 클릭적립
             am = AMOUNT_RE.search(label)
             rs = RESET_RE.search(label)
             out.append(Link(
@@ -196,7 +222,7 @@ def find_posts(list_html: str, base: str, src: dict) -> list[tuple[str, str, str
         if pid in seen:
             continue
         seen.add(pid)
-        posts.append((pid, src["post_url_template"].format(id=pid), title))
+        posts.append((pid, src["post_url_template"].format(id=pid) if src.get("post_url_template") else href, title))
     return posts[: src.get("max_posts", 5)]
 
 
@@ -222,9 +248,10 @@ class Fetcher:
         return r.text
 
 
-def collect(cfg: dict, today: str, fetcher: Fetcher) -> tuple[list[Link], list[str]]:
+def collect(cfg: dict, today: str, fetcher: Fetcher) -> tuple[list[Link], dict[str, int], list[str]]:
     allow = cfg["allow_domains"]
     links: list[Link] = []
+    totals: dict[str, int] = {}
     errors: list[str] = []
     for src in cfg["sources"]:
         if not src.get("enabled", True):
@@ -239,14 +266,27 @@ def collect(cfg: dict, today: str, fetcher: Fetcher) -> tuple[list[Link], list[s
         for pid, url, title in list(uniq.values())[: src.get("max_posts", 5)]:
             try:
                 soup = BeautifulSoup(fetcher.get(url, src.get("encoding")), "html.parser")
-                content = find_content(soup, src.get("content_selectors", []))
-                found = extract_links(content_to_lines(content), f"{src['name']}:{pid}", allow, today,
-                                      parse_title_date(title))
+                lines = content_to_lines(find_content(soup, src.get("content_selectors", [])))
+                pdate = parse_title_date(title)
+                found = extract_links(lines, f"{src['name']}:{pid}", allow, today, pdate)
                 links += found
-                print(f"  - {title[:50]} → 링크 {len(found)}개", file=sys.stderr)
+                add_total(totals, pdate, title, lines)
+                n = sum(l.kind == "click" for l in found)
+                print(f"  - [{src['name']}] {title[:50]} → 클릭적립 {n}개", file=sys.stderr)
             except Exception as e:  # noqa: BLE001
                 errors.append(f"[{src['name']}] 글 실패 {url}: {e}")
-    return links, errors
+        if not uniq:
+            print(f"  - [{src['name']}] 맞는 글을 못 찾음", file=sys.stderr)
+    return links, totals, errors
+
+
+def add_total(totals: dict[str, int], pdate: str | None, title: str, lines: list[str]) -> None:
+    """날짜별 클릭적립 합계. 여러 곳이 같은 날 글을 올리면 더하지 않고 큰 값을 쓴다."""
+    amount = parse_total(title)
+    if amount is None:
+        amount = next((parse_total(x) for x in lines if "합계" in x and parse_total(x) is not None), None)
+    if pdate and amount is not None:
+        totals[pdate] = max(totals.get(pdate, 0), amount)
 
 
 # ───────────────────────── 상태 ─────────────────────────
@@ -274,7 +314,9 @@ def merge(state: dict[str, Link], found: list[Link], today: str) -> list[Link]:
             old.label = ln.label
         old.amount = old.amount if old.amount is not None else ln.amount
         old.reset = old.reset or ln.reset
-        old.post_date = old.post_date or ln.post_date
+        old.post_date = max(old.post_date or "", ln.post_date or "") or None
+        if ln.kind == "click":
+            old.kind = "click"
     return new
 
 
@@ -293,35 +335,28 @@ def save_state(path: Path, state: dict[str, Link], meta_: dict | None = None) ->
 
 
 # ───────────────────────── 정리 ─────────────────────────
-def build_digest(state: dict[str, Link], cfg: dict, today: dt.date) -> dict:
+def build_digest(state: dict[str, Link], cfg: dict, today: dt.date,
+                 totals: dict[str, int] | None = None) -> dict:
     t = today.isoformat()
     recent_cut = (today - dt.timedelta(days=cfg.get("recent_days", 3))).isoformat()
-
-    fresh_cut = (today - dt.timedelta(days=cfg.get("fresh_days", 1))).isoformat()
-
     clicks = [l for l in state.values() if l.kind == "click" and ref_date(l) >= recent_cut]
-    clicks.sort(key=lambda l: ref_date(l), reverse=True)
-    # '새 것' = 오늘 처음 봤고 + 이벤트/글 날짜가 fresh_days 이내 (이틀 전 글은 처음 봐도 새 것 아님)
-    new_clicks = [l for l in clicks if l.first_seen == t and ref_date(l) >= fresh_cut]
-    old_clicks = [l for l in clicks if l not in new_clicks]
-
-    # 고정 루틴: config 의 목록 + 최근에 계속 보이는 광고/방문 링크
-    routine: dict[str, Link] = {}
-    for item in cfg.get("daily_routine", []):
-        kind, key, _ = classify(item["url"])
-        routine[key] = Link(key=key, url=item["url"], kind="daily", label=item.get("label", ""),
-                            amount=item.get("amount"), reset=item.get("reset"), source="config")
-    live_cut = (today - dt.timedelta(days=cfg.get("routine_days", 2))).isoformat()
-    for l in state.values():
-        if l.kind in ("ad", "daily") and l.last_seen >= live_cut and l.key not in routine:
-            routine[l.key] = l
+    clicks.sort(key=ref_date, reverse=True)
+    routine = [Link(key=classify(i["url"])[1], url=i["url"], kind="daily", label=i.get("label", ""),
+                    amount=i.get("amount"), reset=i.get("reset"), source="config")
+               for i in cfg.get("daily_routine", [])]
     return {
         "date": t,
-        "new_clicks": new_clicks,
-        "old_clicks": old_clicks,
-        "routine": list(routine.values()),
-        "click_total": sum(l.amount or 0 for l in new_clicks + old_clicks),
+        "new_clicks": [l for l in clicks if ref_date(l) >= t],
+        "old_clicks": [l for l in clicks if ref_date(l) < t],
+        "routine": routine,                      # config.yaml 의 목록만 표시
+        "click_total": (totals or {}).get(t),    # 오늘 글에 적힌 클릭적립 합계 (없으면 None)
     }
+
+
+def total_text(d: dict) -> str:
+    if d["click_total"] is not None:
+        return f"{d['click_total']}원"
+    return "금액 미표기" if d["new_clicks"] else "아직 없음"
 
 
 def link_title(l: Link) -> str:
@@ -340,8 +375,8 @@ def meta(l: Link) -> str:
         bits.append(f"{l.amount}원")
     if l.reset:
         bits.append(f"{l.reset} 초기화")
-    if l.kind == "click" and (l.event_date or l.post_date):
-        bits.append(f"{(l.event_date or l.post_date)[5:].replace('-', '/')}자")
+    if l.kind == "click":
+        bits.append(f"{ref_date(l)[5:].replace('-', '/')}자")
     return " · ".join(bits)
 
 
@@ -358,7 +393,7 @@ def render_markdown(d: dict) -> str:
             out.append(f"- {link_title(l)}{f' ({m})' if m else ''}\n  {l.url}")
         out.append("")
 
-    section("🆕 오늘 새로 뜬 클릭적립", d["new_clicks"])
+    section("🆕 오늘 클릭적립", d["new_clicks"])
     section("🕑 최근 클릭적립 (아직 될 수도 있음)", d["old_clicks"])
     section("📅 일일 루틴", d["routine"])
     out.append("> 링크로 적립이 안 되면 네이버페이 앱 → 포인트 → 즉시적립에서 직접 받으세요.")
@@ -384,7 +419,7 @@ li .m{{color:var(--sub);font-size:12px}}li.done{{opacity:.4}}input{{width:18px;h
 .empty{{padding:10px 16px;color:var(--sub);font-size:14px}}.note{{color:var(--sub);font-size:12px;line-height:1.6}}
 </style></head><body><main>
 <h1>네이버페이 적립 정리</h1>
-<div class="sub">{date} · 클릭적립 합계 약 {total}원 · 생성 {generated}</div>
+<div class="sub">{date} · 오늘 클릭적립 {total} · 생성 {generated}</div>
 {sections}
 <p class="note">‘전부 열기’는 브라우저 팝업 차단을 이 페이지에서 허용해야 여러 탭이 열립니다.<br>
 링크로 적립이 안 되면 네이버페이 앱 → 포인트 → 즉시적립에서 직접 받으세요.</p>
@@ -424,123 +459,67 @@ def render_html(d: dict) -> str:
         return f"<section><h2><span>{title} · {len(items)}</span>{btn}</h2>{body}</section>"
 
     sections = "".join([
-        section("🆕 오늘 새로 뜬 클릭적립", d["new_clicks"]),
+        section("🆕 오늘 클릭적립", d["new_clicks"]),
         section("🕑 최근 클릭적립", d["old_clicks"]),
         section("📅 일일 루틴", d["routine"]),
     ])
-    return HTML_TMPL.format(date=d["date"], total=d["click_total"], sections=sections,
+    return HTML_TMPL.format(date=d["date"], total=total_text(d), sections=sections,
                             generated=dt.datetime.now(KST).strftime("%H:%M"))
 
 
-def notify_mode(d: dict, meta_: dict, cfg: dict) -> str | None:
-    """full = 하루 첫 요약(루틴 포함), new = 새 클릭적립만, None = 안 보냄"""
-    if cfg.get("notify_always") or (cfg.get("daily_summary", True) and meta_.get("last_summary") != d["date"]):
-        return "full"
-    return "new" if d["new_clicks"] else None
+def should_notify(d: dict, meta_: dict) -> bool:
+    """하루 첫 실행이거나, 오늘 클릭적립이 지난 알림 이후 늘었으면 보낸다."""
+    if meta_.get("last_summary") != d["date"]:
+        return True
+    return bool({l.key for l in d["new_clicks"]} - set(meta_.get("notified_keys", [])))
 
 
-def _md_escape(t: str) -> str:
-    return re.sub(r"([\\\[\]()*_~`>|])", r"\\\1", t)
+def summary_line(d: dict) -> str:
+    n = len(d["new_clicks"])
+    if not n and d["click_total"] is None:
+        return "오늘 클릭적립: 아직 올라온 글이 없어요"
+    return f"오늘 클릭적립: {total_text(d)} ({n}개)"
 
 
-def _item_lines(items: list[Link], fmt) -> list[str]:
-    out = []
-    for l in items:
-        m = meta(l)
-        out.append(fmt(l) + (f" — {m}" if m else ""))
-    return out
+def page_link(cfg: dict) -> str | None:
+    """config 의 page_url, 비어 있으면 GitHub 저장소 이름으로 Pages 주소를 만든다."""
+    if cfg.get("page_url"):
+        return cfg["page_url"]
+    owner, _, repo = os.getenv("GITHUB_REPOSITORY", "").partition("/")
+    if not repo:
+        return None
+    root = f"https://{owner.lower()}.github.io/"
+    return root if repo.lower() == f"{owner.lower()}.github.io" else f"{root}{repo}/"
 
 
-def _chunks(lines: list[str], limit: int) -> list[str]:
-    """줄을 자르지 않고 limit 글자 이하 묶음으로 나눈다."""
-    chunks, cur = [], ""
-    for ln in lines:
-        ln = ln[:limit]
-        if cur and len(cur) + 1 + len(ln) > limit:
-            chunks.append(cur)
-            cur = ln
-        else:
-            cur = f"{cur}\n{ln}" if cur else ln
-    if cur:
-        chunks.append(cur)
-    return chunks
+def build_discord_payload(d: dict, page_url: str | None) -> dict:
+    text = f"💰 **{summary_line(d)}**" + (f"\n{page_url}" if page_url else "")
+    return {"username": "네이버페이 적립", "content": text, "flags": 4,   # 4 = 링크 미리보기 숨김
+            "allowed_mentions": {"parse": []}}
 
 
-def _sections(d: dict, mode: str) -> list[tuple[str, list[Link]]]:
-    secs = [(f"🆕 새 클릭적립 {len(d['new_clicks'])}개", d["new_clicks"])]
-    if mode == "full":
-        secs += [(f"🕑 최근 클릭적립 {len(d['old_clicks'])}개", d["old_clicks"]),
-                 (f"📅 일일 루틴 {len(d['routine'])}개", d["routine"])]
-    return secs
-
-
-def build_discord_payloads(d: dict, page_url: str | None, mode: str) -> list[dict]:
-    fmt = lambda l: f"• [{_md_escape(link_title(l))}]({l.url})"  # noqa: E731
-    fields = []
-    for name, items in _sections(d, mode):
-        if not items:
-            if name.startswith("🆕"):
-                fields.append({"name": "🆕 새 클릭적립", "value": "새로 올라온 클릭적립 없음"})
-            continue
-        parts = _chunks(_item_lines(items, fmt), 1024)      # 필드 값 최대 1024자
-        for i, part in enumerate(parts):
-            fields.append({"name": name if i == 0 else "​", "value": part})
-
-    title = f"네이버페이 적립 — {d['date']}" + ("" if mode == "full" else " (추가)")
-    embeds, cur, size = [], [], 0
-    for f in fields:                                          # 임베드당 25필드·6000자 제한
-        fsz = len(f["name"]) + len(f["value"])
-        if cur and (len(cur) >= 25 or size + fsz > 5000):
-            embeds.append(cur)
-            cur, size = [], 0
-        cur.append(f)
-        size += fsz
-    embeds.append(cur)
-
-    payloads = []
-    for i, fs in enumerate(embeds):
-        e = {"color": 0x03C75A, "fields": fs}
-        if i == 0:
-            e["title"] = title
-            e["description"] = f"클릭적립 합계 약 {d['click_total']}원"
-            if page_url:
-                e["url"] = page_url
-        if i == len(embeds) - 1:
-            e["footer"] = {"text": "적립이 안 되면 네이버페이 → 포인트 → 즉시적립"}
-        payloads.append({"username": "네이버페이 적립", "embeds": [e], "allowed_mentions": {"parse": []}})
-    return payloads
-
-
-def send_discord(d: dict, page_url: str | None, mode: str) -> bool:
+def send_discord(d: dict, page_url: str | None) -> bool:
     hook = (os.getenv("DISCORD_WEBHOOK_URL") or "").strip()
     if not hook:
         print("디스코드: DISCORD_WEBHOOK_URL 이 비어 있음 → 건너뜀 (Secret 이름/값 확인)", file=sys.stderr)
         return False
-    for p in build_discord_payloads(d, page_url, mode):
-        r = requests.post(hook, json=p, timeout=20)
-        if r.status_code >= 400:
-            raise RuntimeError(f"HTTP {r.status_code}: {r.text[:300]}")
-        time.sleep(0.5)
-    print(f"디스코드 전송 완료 ({mode})", file=sys.stderr)
+    r = requests.post(hook, json=build_discord_payload(d, page_url), timeout=20)
+    if r.status_code >= 400:
+        raise RuntimeError(f"HTTP {r.status_code}: {r.text[:300]}")
+    print("디스코드 전송 완료", file=sys.stderr)
     return True
 
 
-def send_telegram(d: dict, page_url: str | None, mode: str) -> bool:
+def send_telegram(d: dict, page_url: str | None) -> bool:
     token, chat = os.getenv("TELEGRAM_BOT_TOKEN"), os.getenv("TELEGRAM_CHAT_ID")
     if not (token and chat):
         return False
-    fmt = lambda l: f'• <a href="{html.escape(l.url)}">{html.escape(link_title(l))}</a>'  # noqa: E731
-    lines = [f"<b>네이버페이 적립 — {d['date']}</b>" + ("" if mode == "full" else " (추가)")]
-    for name, items in _sections(d, mode):
-        lines.append(f"\n<b>{name}</b>")
-        lines += _item_lines(items, fmt) or ["없음"]
-    if page_url:
-        lines.append(f'\n<a href="{html.escape(page_url)}">전체 목록 보기</a>')
-    for text in _chunks(lines, 4000):                         # 메시지 최대 4096자
-        r = requests.post(f"https://api.telegram.org/bot{token}/sendMessage", timeout=20, data={
-            "chat_id": chat, "text": text, "parse_mode": "HTML", "disable_web_page_preview": "true"})
-        r.raise_for_status()
-    print(f"텔레그램 전송 완료 ({mode})", file=sys.stderr)
+    r = requests.post(f"https://api.telegram.org/bot{token}/sendMessage", timeout=20, data={
+        "chat_id": chat, "text": f"💰 {summary_line(d)}" + (f"\n{page_url}" if page_url else ""),
+        "disable_web_page_preview": "true"})
+    if r.status_code >= 400:
+        raise RuntimeError(f"HTTP {r.status_code}")   # 예외 문구에 토큰이 섞이지 않게
+    print("텔레그램 전송 완료", file=sys.stderr)
     return True
 
 
@@ -562,23 +541,30 @@ def main(argv: list[str] | None = None) -> int:
     t = today.isoformat()
 
     if args.from_file:
-        found = []
+        found, totals = [], {}
         for f in args.from_file:
             soup = BeautifulSoup(Path(f).read_text(encoding="utf-8"), "html.parser")
             content = find_content(soup, cfg["sources"][0].get("content_selectors", []))
             title = soup.title.get_text() if soup.title else Path(f).name
-            found += extract_links(content_to_lines(content), f"file:{Path(f).name}",
-                                   cfg["allow_domains"], t, parse_title_date(title))
+            lines, pdate = content_to_lines(content), parse_title_date(title)
+            found += extract_links(lines, f"file:{Path(f).name}", cfg["allow_domains"], t, pdate)
+            add_total(totals, pdate, title, lines)
         errors: list[str] = []
     else:
-        found, errors = collect(cfg, t, Fetcher(cfg.get("request_delay", 1.5)))
+        found, totals, errors = collect(cfg, t, Fetcher(cfg.get("request_delay", 1.5)))
 
     state_path = Path(args.state)
     state, meta_ = load_state(state_path)
     new = merge(state, found, t)
     prune(state, today, cfg.get("keep_days", 30))
 
-    d = build_digest(state, cfg, today)
+    # 날짜별 합계도 보관 (한쪽 사이트가 잠깐 안 열려도 오늘 금액 유지)
+    kept = {k: v for k, v in meta_.get("totals", {}).items() if k >= (today - dt.timedelta(days=7)).isoformat()}
+    for k, v in totals.items():
+        kept[k] = max(kept.get(k, 0), v)
+    meta_["totals"] = kept
+
+    d = build_digest(state, cfg, today, kept)
     out = Path(args.out)
     (out / "daily").mkdir(parents=True, exist_ok=True)
     html_doc = render_html(d)
@@ -586,27 +572,27 @@ def main(argv: list[str] | None = None) -> int:
     (out / "daily" / f"{t}.html").write_text(html_doc, encoding="utf-8")
     (out / "daily" / f"{t}.md").write_text(render_markdown(d), encoding="utf-8")
 
-    print(f"수집 {len(found)}개 / 신규 {len(new)}개 / 새 클릭적립 {len(d['new_clicks'])}개", file=sys.stderr)
+    print(f"수집 {len(found)}개 / 신규 {len(new)}개 / 오늘 클릭적립 {len(d['new_clicks'])}개 ({total_text(d)})", file=sys.stderr)
     for e in errors:
         print("⚠️ " + e, file=sys.stderr)
 
-    mode = None if args.no_notify else ("full" if args.force_notify else notify_mode(d, meta_, cfg))
     notify_failed = False
-    if mode:
+    if not args.no_notify and (args.force_notify or should_notify(d, meta_)):
         ok = False
         for name, fn in (("텔레그램", send_telegram), ("디스코드", send_discord)):
             try:
-                ok = fn(d, cfg.get("page_url") or None, mode) or ok
+                ok = fn(d, page_link(cfg)) or ok
             except Exception as e:  # noqa: BLE001
                 notify_failed = True
                 print(f"⚠️ {name} 실패: {e}", file=sys.stderr)
         if not ok:
             notify_failed = True
             print("⚠️ 알림이 하나도 전송되지 않음 — 오늘 요약은 다음 실행에서 다시 시도", file=sys.stderr)
-        elif mode == "full":
-            meta_["last_summary"] = t   # 실제로 보낸 경우에만 '오늘 요약 보냄' 표시
+        else:                           # 실제로 보낸 경우에만 기록
+            meta_["last_summary"] = t
+            meta_["notified_keys"] = sorted(l.key for l in d["new_clicks"])
     elif not args.no_notify:
-        print("알림: 오늘 요약은 이미 보냈고 새 클릭적립 없음 → 전송 생략", file=sys.stderr)
+        print("알림: 오늘 이미 보냈고 늘어난 클릭적립 없음 → 전송 생략", file=sys.stderr)
     save_state(state_path, state, meta_)
 
     # 수집이 전부 실패했거나 알림을 못 보냈으면 실패 코드 → Actions 에 빨간불 + GitHub 메일

@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy2.outputs.page_url || steps.deploy3.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -37,11 +37,41 @@ jobs:
       - name: Collect & build
         id: build
         continue-on-error: true
+        run: python npay_digest.py --out site --no-notify
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      # GitHub 쪽 일시 장애로 배포가 실패하면 간격을 두고 두 번 더 시도
+      - id: deploy
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.deploy.outcome == 'failure'
+        run: sleep 60
+      - id: deploy2
+        if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.deploy2.outcome == 'failure'
+        run: sleep 180
+      - id: deploy3
+        if: steps.deploy2.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      # 페이지가 바뀐 뒤에 알림을 보낸다
+      - name: Notify
+        id: notify
+        continue-on-error: true
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-        run: python npay_digest.py --out site ${{ inputs.force && '--force-notify' || '' }}
+        run: >-
+          python npay_digest.py --notify-only
+          ${{ inputs.force && '--force-notify' || '' }}
+          ${{ steps.deploy3.outcome == 'failure' && '--page-failed' || '' }}
 
       - name: Commit state
         run: |
@@ -51,14 +81,8 @@ jobs:
           git diff --cached --quiet || git commit -m "state: $(TZ=Asia/Seoul date +%F_%H%M)"
           git push
 
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-      - id: deploy
-        uses: actions/deploy-pages@v4
-
-      - name: Fail if build step failed
-        if: steps.build.outcome == 'failure'
+      - name: Fail if any step failed
+        if: steps.build.outcome == 'failure' || steps.notify.outcome == 'failure' || steps.deploy3.outcome == 'failure'
         run: |
-          echo "::error::수집 또는 알림 실패 — 'Collect & build' 단계 로그를 확인하세요"
+          echo "::error::수집(${{ steps.build.outcome }}) / 알림(${{ steps.notify.outcome }}) / 페이지 배포 3차(${{ steps.deploy3.outcome }}) 중 실패가 있습니다"
           exit 1

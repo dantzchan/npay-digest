@@ -476,9 +476,19 @@ def should_notify(d: dict, meta_: dict) -> bool:
 
 def summary_line(d: dict) -> str:
     n = len(d["new_clicks"])
+    day = f"{int(d['date'][5:7])}/{int(d['date'][8:])}"
     if not n and d["click_total"] is None:
-        return "오늘 클릭적립: 아직 올라온 글이 없어요"
-    return f"오늘 클릭적립: {total_text(d)} ({n}개)"
+        return f"{day} 클릭적립: 아직 올라온 글이 없어요"
+    return f"{day} 클릭적립: {total_text(d)} ({n}개)"
+
+
+def page_note(d: dict, page_url: str | None, page_ok: bool) -> str:
+    """메시지 둘째 줄. 배포가 실패했으면 옛 페이지라는 걸 알린다."""
+    if not page_url:
+        return ""
+    if not page_ok:
+        return f"\n⚠️ 페이지 갱신에 실패해서 이전 내용이 보여요: {page_url}"
+    return f"\n{page_url}?d={d['date']}"    # 날짜를 붙여 브라우저에 저장된 어제 페이지를 피한다
 
 
 def page_link(cfg: dict) -> str | None:
@@ -492,30 +502,30 @@ def page_link(cfg: dict) -> str | None:
     return root if repo.lower() == f"{owner.lower()}.github.io" else f"{root}{repo}/"
 
 
-def build_discord_payload(d: dict, page_url: str | None) -> dict:
-    text = f"💰 **{summary_line(d)}**" + (f"\n{page_url}" if page_url else "")
+def build_discord_payload(d: dict, page_url: str | None, page_ok: bool = True) -> dict:
+    text = f"💰 **{summary_line(d)}**" + page_note(d, page_url, page_ok)
     return {"username": "네이버페이 적립", "content": text, "flags": 4,   # 4 = 링크 미리보기 숨김
             "allowed_mentions": {"parse": []}}
 
 
-def send_discord(d: dict, page_url: str | None) -> bool:
+def send_discord(d: dict, page_url: str | None, page_ok: bool = True) -> bool:
     hook = (os.getenv("DISCORD_WEBHOOK_URL") or "").strip()
     if not hook:
         print("디스코드: DISCORD_WEBHOOK_URL 이 비어 있음 → 건너뜀 (Secret 이름/값 확인)", file=sys.stderr)
         return False
-    r = requests.post(hook, json=build_discord_payload(d, page_url), timeout=20)
+    r = requests.post(hook, json=build_discord_payload(d, page_url, page_ok), timeout=20)
     if r.status_code >= 400:
         raise RuntimeError(f"HTTP {r.status_code}: {r.text[:300]}")
     print("디스코드 전송 완료", file=sys.stderr)
     return True
 
 
-def send_telegram(d: dict, page_url: str | None) -> bool:
+def send_telegram(d: dict, page_url: str | None, page_ok: bool = True) -> bool:
     token, chat = os.getenv("TELEGRAM_BOT_TOKEN"), os.getenv("TELEGRAM_CHAT_ID")
     if not (token and chat):
         return False
     r = requests.post(f"https://api.telegram.org/bot{token}/sendMessage", timeout=20, data={
-        "chat_id": chat, "text": f"💰 {summary_line(d)}" + (f"\n{page_url}" if page_url else ""),
+        "chat_id": chat, "text": f"💰 {summary_line(d)}" + page_note(d, page_url, page_ok),
         "disable_web_page_preview": "true"})
     if r.status_code >= 400:
         raise RuntimeError(f"HTTP {r.status_code}")   # 예외 문구에 토큰이 섞이지 않게
@@ -534,13 +544,18 @@ def main(argv: list[str] | None = None) -> int:
                     help="텔레그램·디스코드 알림 끄기")
     ap.add_argument("--force-notify", action="store_true",
                     help="오늘 이미 보냈어도 전체 요약을 다시 보냄 (수동 재전송용)")
+    ap.add_argument("--notify-only", action="store_true",
+                    help="수집하지 않고 저장된 기록으로 알림만 보냄 (페이지 배포 뒤에 실행)")
+    ap.add_argument("--page-failed", action="store_true", help="페이지 배포가 실패했다고 메시지에 표시")
     args = ap.parse_args(argv)
 
     cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
     today = today_kst()
     t = today.isoformat()
 
-    if args.from_file:
+    if args.notify_only:
+        found, totals, errors = [], {}, []
+    elif args.from_file:
         found, totals = [], {}
         for f in args.from_file:
             soup = BeautifulSoup(Path(f).read_text(encoding="utf-8"), "html.parser")
@@ -549,7 +564,7 @@ def main(argv: list[str] | None = None) -> int:
             lines, pdate = content_to_lines(content), parse_title_date(title)
             found += extract_links(lines, f"file:{Path(f).name}", cfg["allow_domains"], t, pdate)
             add_total(totals, pdate, title, lines)
-        errors: list[str] = []
+        errors = []
     else:
         found, totals, errors = collect(cfg, t, Fetcher(cfg.get("request_delay", 1.5)))
 
@@ -565,14 +580,15 @@ def main(argv: list[str] | None = None) -> int:
     meta_["totals"] = kept
 
     d = build_digest(state, cfg, today, kept)
-    out = Path(args.out)
-    (out / "daily").mkdir(parents=True, exist_ok=True)
-    html_doc = render_html(d)
-    (out / "index.html").write_text(html_doc, encoding="utf-8")
-    (out / "daily" / f"{t}.html").write_text(html_doc, encoding="utf-8")
-    (out / "daily" / f"{t}.md").write_text(render_markdown(d), encoding="utf-8")
+    if not args.notify_only:
+        out = Path(args.out)
+        (out / "daily").mkdir(parents=True, exist_ok=True)
+        html_doc = render_html(d)
+        (out / "index.html").write_text(html_doc, encoding="utf-8")
+        (out / "daily" / f"{t}.html").write_text(html_doc, encoding="utf-8")
+        (out / "daily" / f"{t}.md").write_text(render_markdown(d), encoding="utf-8")
 
-    print(f"수집 {len(found)}개 / 신규 {len(new)}개 / 오늘 클릭적립 {len(d['new_clicks'])}개 ({total_text(d)})", file=sys.stderr)
+        print(f"수집 {len(found)}개 / 신규 {len(new)}개 / 오늘 클릭적립 {len(d['new_clicks'])}개 ({total_text(d)})", file=sys.stderr)
     for e in errors:
         print("⚠️ " + e, file=sys.stderr)
 
@@ -581,7 +597,7 @@ def main(argv: list[str] | None = None) -> int:
         ok = False
         for name, fn in (("텔레그램", send_telegram), ("디스코드", send_discord)):
             try:
-                ok = fn(d, page_link(cfg)) or ok
+                ok = fn(d, page_link(cfg), not args.page_failed) or ok
             except Exception as e:  # noqa: BLE001
                 notify_failed = True
                 print(f"⚠️ {name} 실패: {e}", file=sys.stderr)

@@ -1,19 +1,21 @@
 {
- "updated": "2026-12-30T15:29:25+09:00",
+ "updated": "2026-12-31T05:20:31+09:00",
  "meta": {
-  "last_summary": "2026-12-30",
+  "last_summary": "2026-12-31",
   "totals": {
    "2026-12-29": 3,
    "2026-12-26": 28,
    "2026-12-24": 18,
    "2026-12-30": 18,
+   "2026-12-31": 23,
    "2026-12-20": 23
   },
   "notified_keys": [
-   "click:cr_2026123001_2612_1035",
-   "click:pointdraw_advice_261230",
-   "click:pointdraw_benefit_261230",
-   "click:pointdraw_seasonal_261230"
+   "click:cr_2026120706_2612_1231",
+   "click:cr_2026123101_2701_1213",
+   "click:pointdraw_benefit_261231",
+   "click:pointdraw_homefire_261231",
+   "click:pointdraw_moneycardY_261231"
   ]
  },
  "links": {
@@ -38,10 +40,10 @@
    "amount": 12,
    "reset": "자정",
    "event_date": null,
-   "post_date": "2026-12-30",
+   "post_date": "2026-12-31",
    "source": "dogdrip:741430733",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   },
   "adison:1287751": {
    "key": "adison:1287751",
@@ -54,7 +56,7 @@
    "post_date": "2026-12-26",
    "source": "dogdrip:741430733",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   },
   "adison:1313814": {
    "key": "adison:1313814",
@@ -77,10 +79,10 @@
    "amount": 1,
    "reset": "10시",
    "event_date": null,
-   "post_date": "2026-12-30",
+   "post_date": "2026-12-31",
    "source": "dogdrip:741430733",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   },
   "adison:730013": {
    "key": "adison:730013",
@@ -90,10 +92,10 @@
    "amount": 1,
    "reset": "자정",
    "event_date": null,
-   "post_date": "2026-12-30",
+   "post_date": "2026-12-31",
    "source": "dogdrip:741430733",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   },
   "adison:889076": {
    "key": "adison:889076",
@@ -106,7 +108,7 @@
    "post_date": "2026-12-20",
    "source": "dogdrip:740469207",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   },
   "click:cr_2026112401_2612_1221": {
    "key": "click:cr_2026112401_2612_1221",
@@ -119,7 +121,7 @@
    "post_date": "2026-12-21",
    "source": "dogdrip:740650658",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   },
   "click:cr_2026120108_2612_1026": {
    "key": "click:cr_2026120108_2612_1026",
@@ -132,7 +134,20 @@
    "post_date": "2026-12-21",
    "source": "dogdrip:740650658",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
+  },
+  "click:cr_2026120706_2612_1231": {
+   "key": "click:cr_2026120706_2612_1231",
+   "url": "https://campaign2.naver.com/npay/v2/click-point/?eventId=cr_2026120706_2612_1231",
+   "kind": "click",
+   "label": "",
+   "amount": null,
+   "reset": null,
+   "event_date": "2026-12-07",
+   "post_date": "2026-12-31",
+   "source": "etoland:9701715",
+   "first_seen": "2026-12-31",
+   "last_seen": "2026-12-31"
   },
   "click:cr_2026122102_2612_1137": {
    "key": "click:cr_2026122102_2612_1137",
@@ -145,7 +160,7 @@
    "post_date": "2026-12-21",
    "source": "dogdrip:740650658",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   },
   "click:cr_20261221_2612_2_1522": {
    "key": "click:cr_20261221_2612_2_1522",
@@ -158,7 +173,7 @@
    "post_date": "2026-12-21",
    "source": "dogdrip:740650658",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   },
   "click:cr_2026122301_2612_1030": {
    "key": "click:cr_2026122301_2612_1030",
@@ -171,7 +186,7 @@
    "post_date": "2026-12-24",
    "source": "dogdrip:741152899",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   },
   "click:cr_2026122601_2612_0959": {
    "key": "click:cr_2026122601_2612_0959",
@@ -184,7 +199,7 @@
    "post_date": "2026-12-26",
    "source": "dogdrip:741430733",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   },
   "click:cr_2026123001_2612_1035": {
    "key": "click:cr_2026123001_2612_1035",
@@ -199,6 +214,19 @@
    "first_seen": "2026-12-30",
    "last_seen": "2026-12-30"
   },
+  "click:cr_2026123101_2701_1213": {
+   "key": "click:cr_2026123101_2701_1213",
+   "url": "https://campaign2.naver.com/npay/v2/click-point/?eventId=cr_2026123101_2701_1213",
+   "kind": "click",
+   "label": "",
+   "amount": null,
+   "reset": null,
+   "event_date": "2026-12-31",
+   "post_date": "2026-12-31",
+   "source": "etoland:9701715",
+   "first_seen": "2026-12-31",
+   "last_seen": "2026-12-31"
+  },
   "click:cr_car_261226_1756": {
    "key": "click:cr_car_261226_1756",
    "url": "https://campaign2.naver.com/npay/v2/click-point/?eventId=cr_car_261226_1756",
@@ -210,7 +238,7 @@
    "post_date": "2026-12-26",
    "source": "dogdrip:741430733",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   },
   "click:cr_pointdraw_261220_1549": {
    "key": "click:cr_pointdraw_261220_1549",
@@ -223,7 +251,7 @@
    "post_date": "2026-12-20",
    "source": "dogdrip:740469207",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   },
   "click:cr_pointdraw_261220_1550": {
    "key": "click:cr_pointdraw_261220_1550",
@@ -236,7 +264,7 @@
    "post_date": "2026-12-20",
    "source": "dogdrip:740469207",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   },
   "click:cr_pointdraw_261220_1577": {
    "key": "click:cr_pointdraw_261220_1577",
@@ -249,7 +277,7 @@
    "post_date": "2026-12-20",
    "source": "dogdrip:740469207",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   },
   "click:cr_pointdraw_261221_1716": {
    "key": "click:cr_pointdraw_261221_1716",
@@ -262,7 +290,7 @@
    "post_date": "2026-12-21",
    "source": "dogdrip:740650658",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   },
   "click:cr_pointdraw_261221_1755": {
    "key": "click:cr_pointdraw_261221_1755",
@@ -275,7 +303,7 @@
    "post_date": "2026-12-21",
    "source": "dogdrip:740650658",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   },
   "click:cr_pointdraw_261221_1766": {
    "key": "click:cr_pointdraw_261221_1766",
@@ -288,7 +316,7 @@
    "post_date": "2026-12-21",
    "source": "dogdrip:740650658",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   },
   "click:pointdraw_advice_261230": {
    "key": "click:pointdraw_advice_261230",
@@ -314,7 +342,7 @@
    "post_date": "2026-12-20",
    "source": "dogdrip:740469207",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   },
   "click:pointdraw_benefit_261221": {
    "key": "click:pointdraw_benefit_261221",
@@ -327,7 +355,7 @@
    "post_date": "2026-12-21",
    "source": "dogdrip:740650658",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   },
   "click:pointdraw_benefit_261224": {
    "key": "click:pointdraw_benefit_261224",
@@ -340,7 +368,7 @@
    "post_date": "2026-12-24",
    "source": "dogdrip:741152899",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   },
   "click:pointdraw_benefit_261226": {
    "key": "click:pointdraw_benefit_261226",
@@ -353,7 +381,7 @@
    "post_date": "2026-12-26",
    "source": "dogdrip:741430733",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   },
   "click:pointdraw_benefit_261229": {
    "key": "click:pointdraw_benefit_261229",
@@ -381,6 +409,19 @@
    "first_seen": "2026-12-30",
    "last_seen": "2026-12-30"
   },
+  "click:pointdraw_benefit_261231": {
+   "key": "click:pointdraw_benefit_261231",
+   "url": "https://campaign2.naver.com/npay/v2/click-point/?eventId=pointdraw_benefit_261231",
+   "kind": "click",
+   "label": "",
+   "amount": null,
+   "reset": null,
+   "event_date": "2026-12-31",
+   "post_date": "2026-12-31",
+   "source": "etoland:9701715",
+   "first_seen": "2026-12-31",
+   "last_seen": "2026-12-31"
+  },
   "click:pointdraw_driver_261224": {
    "key": "click:pointdraw_driver_261224",
    "url": "https://campaign2.naver.com/npay/v2/click-point/?eventId=pointdraw_driver_261224",
@@ -392,7 +433,7 @@
    "post_date": "2026-12-24",
    "source": "dogdrip:741152899",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   },
   "click:pointdraw_global_china_261220": {
    "key": "click:pointdraw_global_china_261220",
@@ -405,7 +446,7 @@
    "post_date": "2026-12-20",
    "source": "dogdrip:740469207",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   },
   "click:pointdraw_global_china_261224": {
    "key": "click:pointdraw_global_china_261224",
@@ -418,7 +459,20 @@
    "post_date": "2026-12-24",
    "source": "dogdrip:741152899",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
+  },
+  "click:pointdraw_homefire_261231": {
+   "key": "click:pointdraw_homefire_261231",
+   "url": "https://campaign2.naver.com/npay/v2/click-point/?eventId=pointdraw_homefire_261231",
+   "kind": "click",
+   "label": "",
+   "amount": null,
+   "reset": null,
+   "event_date": "2026-12-31",
+   "post_date": "2026-12-31",
+   "source": "etoland:9701715",
+   "first_seen": "2026-12-31",
+   "last_seen": "2026-12-31"
   },
   "click:pointdraw_loan_261221": {
    "key": "click:pointdraw_loan_261221",
@@ -431,7 +485,20 @@
    "post_date": "2026-12-21",
    "source": "dogdrip:740650658",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
+  },
+  "click:pointdraw_moneycardY_261231": {
+   "key": "click:pointdraw_moneycardY_261231",
+   "url": "https://campaign2.naver.com/npay/v2/click-point/?eventId=pointdraw_moneycardY_261231",
+   "kind": "click",
+   "label": "",
+   "amount": null,
+   "reset": null,
+   "event_date": "2026-12-31",
+   "post_date": "2026-12-31",
+   "source": "etoland:9701715",
+   "first_seen": "2026-12-31",
+   "last_seen": "2026-12-31"
   },
   "click:pointdraw_popular_insur_261226": {
    "key": "click:pointdraw_popular_insur_261226",
@@ -444,7 +511,7 @@
    "post_date": "2026-12-26",
    "source": "dogdrip:741430733",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   },
   "click:pointdraw_seasonal_261220": {
    "key": "click:pointdraw_seasonal_261220",
@@ -457,7 +524,7 @@
    "post_date": "2026-12-20",
    "source": "dogdrip:740469207",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   },
   "click:pointdraw_seasonal_261230": {
    "key": "click:pointdraw_seasonal_261230",
@@ -483,7 +550,7 @@
    "post_date": "2026-12-26",
    "source": "dogdrip:741430733",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   },
   "click:pointdraw_wooricard_261221": {
    "key": "click:pointdraw_wooricard_261221",
@@ -496,7 +563,7 @@
    "post_date": "2026-12-21",
    "source": "dogdrip:740650658",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   },
   "ext:https://external-token.pay.naver.com/entry/pincrux?gd=ab8e18ef4ebebeddc0b3152ce9c9006e14fc05242e3fc9ce32246ea6a9543074": {
    "key": "ext:https://external-token.pay.naver.com/entry/pincrux?gd=ab8e18ef4ebebeddc0b3152ce9c9006e14fc05242e3fc9ce32246ea6a9543074",
@@ -506,10 +573,10 @@
    "amount": 1,
    "reset": null,
    "event_date": null,
-   "post_date": "2026-12-30",
+   "post_date": "2026-12-31",
    "source": "dogdrip:741430733",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   },
   "url:campaign2.naver.com/npay/branddraw?from=pointtab": {
    "key": "url:campaign2.naver.com/npay/branddraw?from=pointtab",
@@ -519,10 +586,10 @@
    "amount": 10,
    "reset": "14시",
    "event_date": null,
-   "post_date": "2026-12-30",
+   "post_date": "2026-12-31",
    "source": "dogdrip:741430733",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   },
   "url:home.pay.naver.com": {
    "key": "url:home.pay.naver.com",
@@ -532,10 +599,10 @@
    "amount": null,
    "reset": null,
    "event_date": null,
-   "post_date": "2026-12-30",
+   "post_date": "2026-12-31",
    "source": "dogdrip:741430733",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   },
   "url:ica.pay.naver.com/inventory/r/click/insurance/insu_v3_benefits/insu_v3_benefits_clk/emp7-2jdy-u473-yznk/clkMission": {
    "key": "url:ica.pay.naver.com/inventory/r/click/insurance/insu_v3_benefits/insu_v3_benefits_clk/emp7-2jdy-u473-yznk/clkMission",
@@ -548,7 +615,7 @@
    "post_date": "2026-12-21",
    "source": "dogdrip:740650658",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   },
   "url:ica.pay.naver.com/inventory/r/click/insurance/insu_v3_benefits/insu_v3_benefits_clk/iiyq-snpq-rfrr-ea6y/clkMission": {
    "key": "url:ica.pay.naver.com/inventory/r/click/insurance/insu_v3_benefits/insu_v3_benefits_clk/iiyq-snpq-rfrr-ea6y/clkMission",
@@ -561,7 +628,7 @@
    "post_date": "2026-12-21",
    "source": "dogdrip:740650658",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   },
   "url:ica.pay.naver.com/inventory/r/click/insurance/insu_v3_benefits/insu_v3_benefits_clk/iyhw-xzdn-ln6e-cokp/clkMission": {
    "key": "url:ica.pay.naver.com/inventory/r/click/insurance/insu_v3_benefits/insu_v3_benefits_clk/iyhw-xzdn-ln6e-cokp/clkMission",
@@ -574,7 +641,7 @@
    "post_date": "2026-12-21",
    "source": "dogdrip:740650658",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   },
   "url:insurance.pay.naver.com?inflow=point_category": {
    "key": "url:insurance.pay.naver.com?inflow=point_category",
@@ -584,10 +651,10 @@
    "amount": null,
    "reset": "자정",
    "event_date": null,
-   "post_date": "2026-12-30",
+   "post_date": "2026-12-31",
    "source": "dogdrip:741430733",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   },
   "url:mycar.naver.com": {
    "key": "url:mycar.naver.com",
@@ -597,10 +664,10 @@
    "amount": null,
    "reset": null,
    "event_date": null,
-   "post_date": "2026-12-30",
+   "post_date": "2026-12-31",
    "source": "dogdrip:741430733",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   },
   "url:new-m.pay.naver.com/historybenefit/home": {
    "key": "url:new-m.pay.naver.com/historybenefit/home",
@@ -610,10 +677,10 @@
    "amount": 10,
    "reset": null,
    "event_date": null,
-   "post_date": "2026-12-30",
+   "post_date": "2026-12-31",
    "source": "dogdrip:741430733",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   },
   "url:point.pay.naver.com/pc/main?category=quickreward": {
    "key": "url:point.pay.naver.com/pc/main?category=quickreward",
@@ -623,10 +690,10 @@
    "amount": null,
    "reset": "자정",
    "event_date": null,
-   "post_date": "2026-12-30",
+   "post_date": "2026-12-31",
    "source": "dogdrip:741430733",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   },
   "url:point.pay.naver.com/pc/mission-detail?dataType=category&pageKey=quickreward&rank=18": {
    "key": "url:point.pay.naver.com/pc/mission-detail?dataType=category&pageKey=quickreward&rank=18",
@@ -636,10 +703,10 @@
    "amount": null,
    "reset": null,
    "event_date": null,
-   "post_date": "2026-12-30",
+   "post_date": "2026-12-31",
    "source": "dogdrip:741430733",
    "first_seen": "2026-12-28",
-   "last_seen": "2026-12-30"
+   "last_seen": "2026-12-31"
   }
  }
 }
